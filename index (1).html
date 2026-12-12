@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Friendship Diary</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,600;1,500&family=DM+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#cfe3d4;color:#27324a;font:19px/32px "Patrick Hand",cursive;padding:16px}
+h1{font:700 44px/1.1 Caveat,cursive;text-align:center;margin:8px 0 16px}
+input,textarea,select,button{font:inherit;color:inherit;border:2px solid #27324a;border-radius:8px;padding:4px 10px;background:#fff}
+button{cursor:pointer;background:#ffd45c}
+.hidden{display:none!important}
+#app{max-width:640px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0}
+#page{position:relative;min-height:520px;padding:32px 20px 20px 56px;border-radius:6px 18px 18px 6px;box-shadow:8px 8px 0 #e8788a;
+ background:linear-gradient(90deg,transparent 44px,#e8788a 44px 46px,transparent 46px),repeating-linear-gradient(#fffdf6 0 31px,#b9d3ee 31px 32px);transform-origin:left}
+#page:before{content:"";position:absolute;left:10px;top:10px;bottom:10px;width:16px;background:radial-gradient(circle,#27324a 6px,transparent 7px) 0 0/16px 40px}
+.flip{animation:flip .5s}
+@keyframes flip{from{transform:perspective(900px) rotateY(-70deg)}}
+@media(prefers-reduced-motion:reduce){.flip{animation:none}}
+.item{margin-bottom:32px;overflow-wrap:anywhere;white-space:pre-wrap}
+.item img{max-width:80%;border:8px solid #fff;box-shadow:0 2px 8px #0004;transform:rotate(-2deg)}
+.sticker{font-size:64px;line-height:80px}
+small{opacity:.6}
+.item button{font-size:15px;line-height:20px;margin:0 4px;background:#fff}
+body:has(#login:not(.hidden)){background:#9b7866 linear-gradient(#fff1df45,#7e53402b),#9b7866;background:linear-gradient(#fff1df45,#7e53402b),#9b7866 url("background.jpg") center/cover fixed no-repeat;display:grid;place-items:center}
+body:has(#login:not(.hidden))>h1{display:none}
+#login{width:min(440px,100%);padding:38px 34px 30px;position:relative;color:#584b48;font:14px/1.7 "DM Sans",sans-serif;border:1px solid #fff9;border-radius:8px 28px;box-shadow:0 18px 55px #4b302b28;background:repeating-linear-gradient(transparent 0 30px,#d7c6b533 31px 32px),#fffaf0ed}
+#login h1{font:600 42px/1.08 "Playfair Display",serif;text-align:left;margin:13px 0 9px}
+#login em{color:#bd858b}
+#login label{display:block;margin:19px 0 7px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9b8279}
+#login input{width:100%;padding:13px 14px;border:1px solid #e7d8ce;background:#fffdf8;border-radius:9px}
+#login button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:9px;background:#b98187;color:#fff;font-weight:700;box-shadow:0 8px 18px #b9818738}
+#login #up{background:transparent;color:#9b666d;box-shadow:none;border:1px solid #eadbd0;margin-top:9px}
+.tiny{letter-spacing:.2em;text-transform:uppercase;font-size:10px;color:#c58e91;font-weight:700}
+.deco{position:absolute;right:25px;top:23px;font-size:27px}
+.foot{text-align:center;font-size:11px;color:#a28d83;margin-top:20px}
+body{background:#9b7866 url("background.jpg") center/cover fixed!important}
+#app{max-width:720px}
+#app .bar{background:#fffaf0d9;border-radius:16px;padding:8px}
+#page{font-family:"Patrick Hand",cursive;background-color:#fffaf0}
+#page h2{font:700 36px/1.2 Caveat,cursive;margin:0 0 16px;color:#9b666d}
+#app button{background:#f6e3c4;border-color:#c49b62;margin:3px}
+#app button.on{background:#b98187;color:#fff}
+.form{display:grid;gap:8px;margin-bottom:24px;padding:14px;border:2px dashed #c49b62;background:#fffdf8}
+.form input,.form textarea{width:100%;min-width:0}
+</style>
+</head>
+<body>
+<h1>Online Friendship Diary</h1>
+
+<div id="login">
+  <span class="deco">✧ ♡</span>
+  <div class="tiny">a little place for our memories</div>
+  <h1>Online<br><em>Friendship Diary</em></h1>
+  <div>A scrapbook of our silly moments, favourite pictures, little secrets and forever memories.</div>
+  <label for="user">Your username</label>
+  <input id="user" placeholder="your lovely nickname" autocomplete="username">
+  <label for="pass">Your password</label>
+  <input id="pass" type="password" placeholder="6+ characters">
+  <button id="in">Open our diary ♡</button>
+  <button id="up">I'm new, create my diary</button>
+  <div class="foot">made of memories, laughter &amp; a little glitter ✧</div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="bar"><b id="hello"></b><select id="books" class="hidden"></select><button id="out">Log out</button></div>
+  <nav id="tabs" class="bar"></nav>
+  <div id="page"></div>
+  <div class="bar"><button id="prev">‹ Flip back</button><span id="num"></span><button id="next">Flip forward ›</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const db = supabase.createClient(URL_, KEY);
+const $ = id => document.getElementById(id);
+const TABS = {
+  note:["💌 Memories",[["text","Write a story, note or memory","area"]]],
+  photo:["📷 Gallery",[["file","Picture","file"],["caption","Caption"]]],
+  quiz:["❓ Quizzes",[["q","Question about us"],["right","Correct answer"],["w1","Wrong answer"],["w2","Another wrong answer"]]],
+  event:["🕰 Timeline",[["date","Date","date"],["title","What happened?"]]],
+  song:["🎵 Music",[["title","Song or playlist"],["link","Link (https://...)"],["why","Why it's for you"]]],
+  bucket:["🌟 Bucket list",[["text","Something we should do together"]]],
+  guess:["🎲 Games",[["clue","Guess Who: write a clue"],["answer","The answer"]]],
+  birthday:["🎂 Birthdays",[["title","Whose birthday or celebration?"],["date","Date","date"]]]
+};
+const GAMES = [["Would you rather","travel to the past","see the future"],["Would you rather","have a picnic","have a sleepover"],["Would you rather","read minds","fly"],["This or that","tea","coffee"],["This or that","beach","mountains"],["This or that","movie night","dance party"]];
+let me, book, tab = "note", page = 0, entries = [], names = {};
+
+function check(r){ if (r.error) { alert(r.error.message); throw r.error; } return r.data; }
+function el(tag, text, cls){ const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+function button(text, fn){ const b = el("button", text); b.onclick = fn; return b; }
+
+async function sign(isNew){
+  const name = $("user").value.trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(name)) return alert("Username: 3 to 20 letters, numbers or _");
+  const login = { email: name + "@friend-diary.app", password: $("pass").value };
+  check(await (isNew ? db.auth.signUp(login) : db.auth.signInWithPassword(login)));
+  start();
+}
+async function start(){
+  const { data } = await db.auth.getSession();
+  if (!data.session) return;
+  const people = check(await db.from("profiles").select("*"));
+  people.forEach(p => names[p.id] = p.username);
+  me = people.find(p => p.id === data.session.user.id);
+  book = me.id;
+  $("hello").textContent = "hello, " + me.username + " ♡";
+  if (me.is_owner) {
+    $("books").replaceChildren(...people.map(p => new Option(p.username + "'s book", p.id)));
+    $("books").value = book;
+    $("books").classList.remove("hidden");
+  }
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  load();
+}
+async function load(){
+  entries = check(await db.from("entries").select("*").eq("book", book).order("id"));
+  show();
+}
+async function add(kind, data){
+  check(await db.from("entries").insert({ book, page: 1, kind, data }));
+  load();
+}
+function daysUntil(date){
+  const now = new Date(), [, m, d] = date.split("-").map(Number);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = new Date(now.getFullYear(), m - 1, d);
+  if (next < today) next.setFullYear(now.getFullYear() + 1);
+  return Math.round((next - today) / 86400000);
+}
+
+function form(){
+  const box = el("div", "", "form"), inputs = {};
+  TABS[tab][1].forEach(([key, label, type]) => {
+    const i = el(type === "area" ? "textarea" : "input");
+    if (type === "file") { i.type = "file"; i.accept = "image/*"; }
+    else if (type === "date") i.type = "date";
+    i.placeholder = label; i.title = label; inputs[key] = i; box.append(i);
+  });
+  const save = button("Add to our book ♡", async () => {
+    const d = {};
+    for (const k in inputs) d[k] = inputs[k].value.trim();
+    if (tab !== "photo" && Object.values(d).some((v, n) => !v && !(tab === "song" && n))) return alert("Please fill in the boxes");
+    save.disabled = true;
+    try {
+      if (tab === "photo") {
+        const f = inputs.file.files[0]; if (!f) return alert("Choose a picture");
+        const path = book + "/" + Date.now();
+        check(await db.storage.from("photos").upload(path, f));
+        await add("photo", { path, caption: d.caption });
+      } else if (tab === "quiz") {
+        const options = [d.right, d.w1, d.w2].sort(() => Math.random() - 0.5);
+        await add("quiz", { q: d.q, options, answer: options.indexOf(d.right) });
+      } else await add(tab, d);
+    } finally { save.disabled = false; }
+  });
+  box.append(save);
+  return box;
+}
+
+function card(x){
+  const d = x.data, item = el("div", "", "item");
+  const say = (t, c) => item.append(el("div", t, c));
+  if (x.kind === "note") say(d.text);
+  if (x.kind === "sticker") say(d.text, "sticker");
+  if (x.kind === "photo") {
+    const img = el("img"); img.alt = d.caption || "our picture"; item.append(img);
+    db.storage.from("photos").createSignedUrl(d.path, 3600).then(r => { if (r.data) img.src = r.data.signedUrl; });
+    say(d.caption || "");
+  }
+  if (x.kind === "quiz") {
+    say("❓ " + d.q);
+    d.options.forEach((o, i) => item.append(button(o, () => alert(i === d.answer ? "Correct! 💛" : "Nope, try again!"))));
+  }
+  if (x.kind === "event") say("🎀 " + d.date + ": " + d.title);
+  if (x.kind === "song") {
+    say("🎵 " + d.title + (d.why ? " — " + d.why : ""));
+    if (/^https?:\/\//i.test(d.link)) { const a = el("a", "Listen"); a.href = d.link; a.target = "_blank"; a.rel = "noopener"; item.append(a); }
+  }
+  if (x.kind === "bucket") item.append(button((d.done ? "✅ " : "⬜ ") + d.text, async () => {
+    check(await db.from("entries").update({ data: { ...d, done: !d.done } }).eq("id", x.id)); load();
+  }));
+  if (x.kind === "guess") { say("🕵 Guess who: " + d.clue); item.append(button("Reveal", () => alert(d.answer))); }
+  if (x.kind === "game") say("🎲 " + d.q + " I pick: " + d.a);
+  if (x.kind === "birthday") { const n = daysUntil(d.date); say("🎂 " + d.title + (n ? ": " + n + " days to go!" : " is TODAY! 🎉")); }
+  item.append(el("small", "from " + (names[x.author] || "a friend") + " "));
+  if (x.author === me.id) item.append(button("remove", async () => {
+    if (!confirm("Remove this?")) return;
+    if (x.kind === "photo") await db.storage.from("photos").remove([d.path]);
+    check(await db.from("entries").delete().eq("id", x.id)); load();
+  }));
+  return item;
+}
+
+function show(){
+  $("tabs").replaceChildren(...Object.keys(TABS).map(k => {
+    const b = button(TABS[k][0], () => { tab = k; page = 0; show(); });
+    if (k === tab) b.className = "on";
+    return b;
+  }));
+  const kinds = { note:["note","sticker"], guess:["guess","game"] }[tab] || [tab];
+  const list = entries.filter(x => kinds.includes(x.kind));
+  if (tab === "event") list.sort((a, b) => a.data.date.localeCompare(b.data.date));
+  if (tab === "birthday") list.sort((a, b) => daysUntil(a.data.date) - daysUntil(b.data.date));
+  const pages = Math.max(1, Math.ceil(list.length / 4));
+  page = Math.min(Math.max(page, 0), pages - 1);
+  const box = $("page");
+  box.replaceChildren(el("h2", "🎀 " + TABS[tab][0]), form());
+  if (tab === "note") ["🌸","🎀","💛","🧸","✨"].forEach(s => box.append(button(s, () => add("sticker", { text: s }))));
+  if (tab === "guess") {
+    const [name, a, b] = GAMES[Math.floor(Math.random() * GAMES.length)], q = name + ": " + a + " or " + b + "?";
+    const game = el("div", q + " ", "item");
+    [a, b].forEach(pick => game.append(button(pick, () => add("game", { q, a: pick }))));
+    game.append(button("another one", show));
+    box.append(game);
+  }
+  if (!list.length) box.append(el("p", "This page is waiting for our first memory ✨"));
+  list.slice(page * 4, page * 4 + 4).forEach(x => box.append(card(x)));
+  $("num").textContent = "Page " + (page + 1) + " of " + pages;
+}
+function turn(step){
+  page += step; show();
+  const p = $("page"); p.classList.remove("flip"); void p.offsetWidth; p.classList.add("flip");
+}
+$("in").onclick = () => sign(false);
+$("up").onclick = () => sign(true);
+$("out").onclick = async () => { await db.auth.signOut(); location.reload(); };
+$("books").onchange = () => { book = $("books").value; page = 0; load(); };
+$("prev").onclick = () => turn(-1);
+$("next").onclick = () => turn(1);
+start();
+</script>
+</body>
+</html>
